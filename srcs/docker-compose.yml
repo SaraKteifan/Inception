@@ -30,13 +30,26 @@ services:
       - db_password
     networks:
       - inception
+    volumes:
+      - mariadb:/var/lib/mysql
 
 networks:
   inception:
 
 volumes:
   wordpress:
+      driver: local
+      driver_opts:
+        type: none
+        o: bind
+        device: /home/user1/data/wordpress
+
   mariadb:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /home/user1/data/mariadb
 
 secrets:
   db_root_password:
