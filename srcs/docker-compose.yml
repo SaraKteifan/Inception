@@ -16,6 +16,8 @@ services:
     restart: always
     networks:
       - inception
+    volumes:
+      - wordpress:/var/www/html
 
   mariadb:
     build:
