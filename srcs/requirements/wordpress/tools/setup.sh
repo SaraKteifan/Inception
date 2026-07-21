@@ -3,6 +3,9 @@
 set -e
 
 WP_PATH="/var/www/html"
+DB_PASSWORD=$(cat /run/secrets/db_password)
+WP_ADMIN_PASSWORD=$(cat /run/secrets/wp_admin_password)
+WP_USER_PASSWORD=$(cat /run/secrets/wp_user_password)
 
 if [ ! -f "${WP_PATH}/index.php" ]; then
     echo "Downloading WordPress..."
@@ -49,5 +52,62 @@ PHP
 fi
 
 chown -R www-data:www-data "${WP_PATH}"
+
+echo "Waiting for MariaDB..."
+
+until mariadb \
+    --host="${MYSQL_HOST}" \
+    --user="${MYSQL_USER}" \
+    --password="${DB_PASSWORD}" \
+    "${MYSQL_DATABASE}" \
+    --execute="SELECT 1;" > /dev/null 2>&1
+do
+    echo "MariaDB is not ready yet..."
+    sleep 2
+done
+
+echo "MariaDB is ready."
+
+if ! wp core is-installed \
+    --path="${WP_PATH}" \
+    --allow-root
+then
+    echo "Installing WordPress..."
+
+    wp core install \
+        --path="${WP_PATH}" \
+        --url="${WP_URL}" \
+        --title="${WP_TITLE}" \
+        --admin_user="${WP_ADMIN_USER}" \
+        --admin_password="${WP_ADMIN_PASSWORD}" \
+        --admin_email="${WP_ADMIN_EMAIL}" \
+        --skip-email \
+        --allow-root
+
+    echo "WordPress installed."
+else
+    echo "WordPress is already installed."
+fi
+
+if ! wp user get "${WP_USER}" \
+    --path="${WP_PATH}" \
+    --allow-root > /dev/null 2>&1
+then
+    echo "Creating the second WordPress user..."
+
+    wp user create \
+        "${WP_USER}" \
+        "${WP_USER_EMAIL}" \
+        --path="${WP_PATH}" \
+        --user_pass="${WP_USER_PASSWORD}" \
+        --role=author \
+        --allow-root
+
+    echo "Second WordPress user created."
+else
+    echo "Second WordPress user already exists."
+fi
+
+echo "Starting PHP-FPM..."
 
 exec php-fpm8.2 -F
