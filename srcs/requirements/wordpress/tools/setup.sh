@@ -32,7 +32,10 @@ define(
     'DB_PASSWORD',
     trim(file_get_contents('/run/secrets/db_password'))
 );
-define('DB_HOST', getenv('MYSQL_HOST'));
+define(
+    'DB_HOST',
+    getenv('WORDPRESS_DB_HOST') . ':' . getenv('MYSQL_PORT')
+);
 
 define('DB_CHARSET', 'utf8mb4');
 define('DB_COLLATE', '');
@@ -56,7 +59,8 @@ chown -R www-data:www-data "${WP_PATH}"
 echo "Waiting for MariaDB..."
 
 until mariadb \
-    --host="${MYSQL_HOST}" \
+    --host="${WORDPRESS_DB_HOST}" \
+    --port="${MYSQL_PORT}" \
     --user="${MYSQL_USER}" \
     --password="${DB_PASSWORD}" \
     "${MYSQL_DATABASE}" \
