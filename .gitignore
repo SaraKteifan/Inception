@@ -1,3 +1,2 @@
-secrets/*
-!secrets/.gitkeep
+secrets/
 srcs/.env
